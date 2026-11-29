@@ -1,10 +1,10 @@
-<a href="https://crawlcove.com/download?utm_source=github&utm_medium=readme&utm_campaign=robots-txt-tester"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/robots-txt-tester.svg" width="1200" alt="robots-txt-tester: Fetch and lint a robots.txt, test which URLs each crawler may fetch and see the deciding line. Fails deploys that block the site." /></a>
+<a href="https://crawlcove.com/download?utm_source=github&utm_medium=referral&utm_campaign=robots-txt-tester"><img src="https://raw.githubusercontent.com/CrawlCove/.github/main/banners/robots-txt-tester.svg" width="1200" alt="robots-txt-tester: Fetch and lint a robots.txt, test which URLs each crawler may fetch and see the deciding line. Fails deploys that block the site." /></a>
 
 # robots-txt-tester
 
 A **robots.txt tester** CLI: fetch a site's robots.txt, lint it for the mistakes that quietly block a whole site (or do nothing at all), and test exactly which URLs Googlebot, Bingbot, GPTBot or any other crawler may fetch, with the line number that decided each verdict and a non-zero exit code for CI.
 
-Need to write one instead? Use [crawlcove.com/tools/robots-txt-generator](https://crawlcove.com/tools/robots-txt-generator?utm_source=github&utm_medium=robots-txt-tester).
+Need to write one instead? Use [crawlcove.com/tools/robots-txt-generator](https://crawlcove.com/tools/robots-txt-generator?utm_source=github&utm_medium=referral&utm_campaign=robots-txt-tester).
 
 <img src="docs/demo.svg" width="980" alt="Terminal recording: testing the SEO test site robots.txt shows the wholesale page blocked for Googlebot and GPTBot by line 5">
 
@@ -104,7 +104,7 @@ Put that in a deploy pipeline with `--expect-allowed` and it fails the deploy be
 
 ## Works with CrawlCove
 
-This checks the rules file. [Crawl Cove](https://crawlcove.com/?utm_source=github&utm_medium=robots-txt-tester), the desktop SEO crawler, applies robots.txt the way Googlebot does across a whole-site crawl and shows you every page it kept you out of, plus which of those are in your sitemap or linked from your navigation.
+This checks the rules file. [Crawl Cove](https://crawlcove.com/?utm_source=github&utm_medium=referral&utm_campaign=robots-txt-tester), the desktop SEO crawler, applies robots.txt the way Googlebot does across a whole-site crawl and shows you every page it kept you out of, plus which of those are in your sitemap or linked from your navigation.
 
 ## Related tools
 
