@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { DEFAULT_OPTIONS, lint, testRobots } from '../src/robots.js'
+import { readFileSync } from 'node:fs'
+import { DEFAULT_OPTIONS, evaluate, lint, testRobots } from '../src/robots.js'
 import { FixtureServer } from './fixtureServer.js'
 
 const codes = (r: { findings: Array<{ code: string }> }) => r.findings.map((x) => x.code)
@@ -86,5 +87,28 @@ describe('testRobots over HTTP', () => {
     await server.listen()
     const r = await testRobots(base, { ...opts, timeoutMs: 2000 })
     expect(codes(r)).toEqual(['fetch-error'])
+  })
+})
+
+describe("Google's own test cases", () => {
+  // From github.com/google/robotstxt, robots_test.cc: [test, robots.txt, agent, path, allowed]
+  const cases = JSON.parse(readFileSync(new URL('./google-cases.json', import.meta.url), 'utf8')) as Array<[string, string, string, string, boolean]>
+  const may = (robots: string, agent: string, path: string) => evaluate('https://example.com/robots.txt', robots, `https://example.com${path}`, agent).allowed
+
+  it('agrees on every case but the index.html shortcut, which robots-parser does not have', () => {
+    const wrong = cases.filter(([, robots, agent, path, allowed]) => may(robots, agent, path) !== allowed)
+    expect(wrong.map((c) => c[0])).toEqual(['GoogleOnly_IndexHTMLisDirectory'])
+    expect(cases.length).toBe(138)
+  })
+
+  it('lets Googlebot-Image follow Googlebot, unless it has a group of its own', () => {
+    expect(may('User-agent: Googlebot\nDisallow: /', 'Googlebot-Image', '/a.png')).toBe(false)
+    expect(may('User-agent: Googlebot\nDisallow: /\nUser-agent: Googlebot-Image\nAllow: /', 'Googlebot-Image', '/a.png')).toBe(true)
+  })
+
+  it('reports a line Google forgives, reads it, and keeps the line number', () => {
+    const body = '# note\nUser-agent: *\nDisalow: /private'
+    expect(lint(body).findings[0]).toMatchObject({ code: 'unknown-directive', line: 3 })
+    expect(evaluate('https://example.com/robots.txt', body, 'https://example.com/private/x', 'Googlebot')).toEqual({ allowed: false, line: 3 })
   })
 })

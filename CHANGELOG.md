@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.0.1 (2026-12-23)
+
+Checked against the test cases for Google's own robots.txt parser
+(github.com/google/robotstxt).
+
+- `Googlebot-Image` and Google's other sub-crawlers now follow the `Googlebot`
+  group when the file has none for them.
+- A missing colon (`Disallow /`) and the misspellings Google forgives
+  (`Disalow:`) are read as Google reads them, and still reported.
+- `crawl-delay` no longer points to the Search Console crawl rate setting,
+  which Google has removed.
+- `redirected-off-host` said the rules belong to the other host. They apply to
+  the site you tested (RFC 9309, section 2.3.1.2).
+- HTTP 429 is a `server-error`, because Google treats it like a 5xx.
+
 ## 1.0.0 — 2026-09-29
 
 Initial release.

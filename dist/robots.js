@@ -40,6 +40,54 @@ const ASSET_PATTERNS = [/^\/wp-content\/?$/i, /^\/wp-includes\/?$/i, /^\/assets\
 function f(code, message, line) {
     return { code, severity: SEVERITY[code], message, ...(line !== undefined ? { line } : {}) };
 }
+/** Misspellings Google's open-source parser (github.com/google/robotstxt) reads as the real field. */
+const FORGIVEN = [
+    ['User-agent', /^(user-?agent|user agent)/i],
+    ['Disallow', /^(disallow|dissallow|dissalow|disalow|diasllow|disallaw)/i],
+    ['Allow', /^allow/i]
+];
+/**
+ * The line as Google's parser takes it: a forgiven misspelling corrected, and a missing colon
+ * supplied when the line is exactly two words. Null when Google would skip the line.
+ */
+function readAsGoogle(line) {
+    const colon = line.indexOf(':');
+    const two = colon < 0 ? /^(\S+)\s+(\S+)$/.exec(line) : null;
+    if (colon < 0 && !two)
+        return null;
+    const name = (two ? two[1] : line.slice(0, colon)).trim();
+    const known = FORGIVEN.find(([, re]) => re.test(name));
+    if (!known)
+        return null;
+    const value = (two ? two[2] : line.slice(colon + 1)).trim();
+    // "Googlebot/2.1" and "googlebot*" both name googlebot.
+    return { field: known[0], value: known[0] === 'User-agent' && value[0] !== '*' ? value.replace(/[\s/*;,].*$/, '') : value };
+}
+/** Pure: may `agent` fetch `url`, and which line decides? Line numbers match the original file. */
+export function evaluate(robotsUrl, body, url, agent) {
+    const agents = new Set();
+    const text = body
+        .replace(/^\uFEFF/, '')
+        .split(/\r\n|\r|\n/)
+        .map((raw) => {
+        const line = raw.replace(/#.*$/, '').trim();
+        const read = readAsGoogle(line);
+        if (!read)
+            return line;
+        if (read.field === 'User-agent')
+            agents.add(read.value.toLowerCase());
+        return `${read.field}: ${read.value}`;
+    })
+        .join('\n');
+    // Google's sub-crawlers obey their parent's group when the file has none for them.
+    let as = agent.split('/')[0];
+    const parent = /^(googlebot|googleother)-/i.exec(as)?.[1];
+    if (parent && !agents.has(as.toLowerCase()) && agents.has(parent.toLowerCase()))
+        as = parent;
+    const parser = robotsParser(robotsUrl, text);
+    const line = parser.getMatchingLineNumber(url, as);
+    return { allowed: parser.isAllowed(url, as) ?? true, line: line > 0 ? line : null };
+}
 /** Pure: lint the text of a robots.txt. */
 export function lint(body) {
     const findings = [];
@@ -58,7 +106,12 @@ export function lint(body) {
         const line = raw.replace(/#.*$/, '').trim();
         if (line === '')
             return;
-        const m = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(line);
+        let m = /^([A-Za-z-]+)\s*:\s*(.*)$/.exec(line);
+        const read = readAsGoogle(line);
+        if (read && m?.[1].toLowerCase() !== read.field.toLowerCase()) {
+            findings.push(f('unknown-directive', `"${raw.trim()}" is written wrongly. Google reads it as "${read.field}: ${read.value}", but other crawlers may skip it`, lineNo));
+            m = /^([A-Za-z-]+): (.*)$/.exec(`${read.field}: ${read.value}`);
+        }
         if (!m) {
             findings.push(f('unknown-directive', `"${raw.trim()}" is not a "field: value" line`, lineNo));
             return;
@@ -73,7 +126,7 @@ export function lint(body) {
             }
             current.agents.push(value);
             if (seenAgents.has(token))
-                findings.push(f('duplicate-agent-group', `User-agent "${value}" already has a group at line ${seenAgents.get(token)}; Google merges them, most other crawlers only read the first`, lineNo));
+                findings.push(f('duplicate-agent-group', `User-agent "${value}" already has a group at line ${seenAgents.get(token)}; the standard (RFC 9309) says to merge them, but a crawler that does not may read only the first`, lineNo));
             else
                 seenAgents.set(token, lineNo);
             lastWasAgent = true;
@@ -104,7 +157,7 @@ export function lint(body) {
             return;
         }
         if (field === 'crawl-delay') {
-            findings.push(f('crawl-delay', `Crawl-delay is ignored by Google (set crawl rate in Search Console); Bing and Yandex honour it`, lineNo));
+            findings.push(f('crawl-delay', `Crawl-delay is ignored by Google, which sets its own crawl rate; Bing honours it`, lineNo));
             return;
         }
         if (field === 'noindex') {
@@ -149,19 +202,19 @@ export async function testRobots(input, opts = DEFAULT_OPTIONS) {
     }
     report.status = res.status;
     if (res.url && new URL(res.url).host !== site.host)
-        report.findings.push(f('redirected-off-host', `robots.txt redirected to ${res.url}; Google follows up to 5 hops but the rules then belong to that host`));
+        report.findings.push(f('redirected-off-host', `robots.txt redirected to ${res.url}; Google follows at least five redirects, and the rules still apply to ${site.host}, not to the host that served them`));
     const raw = Buffer.from(await res.arrayBuffer());
     report.bytes = raw.length;
     if (res.status === 404 || res.status === 410) {
         report.findings.push(f('no-sitemap', `no robots.txt (HTTP ${res.status}) — every crawler may fetch everything; add one if only to declare your Sitemap`));
         report.body = '';
     }
-    else if (res.status >= 500) {
-        report.findings.push(f('server-error', `robots.txt returned HTTP ${res.status}; Google stops crawling the site while robots.txt errors (up to 30 days), then treats it as absent`));
+    else if (res.status >= 500 || res.status === 429) {
+        report.findings.push(f('server-error', `robots.txt returned HTTP ${res.status}; Google stops crawling the site for 12 hours, then uses its last good copy for up to 30 days`));
         return report;
     }
     else if (res.status >= 400) {
-        report.findings.push(f('fetch-error', `robots.txt returned HTTP ${res.status}; Google treats 4xx other than 404 as "no restrictions" but some crawlers stop`));
+        report.findings.push(f('fetch-error', `robots.txt returned HTTP ${res.status}; Google treats it as no robots.txt at all, so nothing is blocked, but some crawlers stop`));
         return report;
     }
     else {
@@ -180,15 +233,13 @@ export async function testRobots(input, opts = DEFAULT_OPTIONS) {
         report.sitemaps = linted.sitemaps.map((s) => s.url);
     }
     // Evaluate URLs with the same parser the crawler uses.
-    const parser = robotsParser(robotsUrl, report.body ?? '');
     for (const u of opts.urls) {
         const abs = /^https?:\/\//i.test(u) ? u : new URL(u, site.origin).toString();
         for (const agent of opts.agents) {
-            const allowed = parser.isAllowed(abs, agent) ?? true;
-            const line = parser.getMatchingLineNumber(abs, agent);
-            report.verdicts.push({ url: abs, agent, allowed, line: line > 0 ? line : null });
+            const { allowed, line } = evaluate(robotsUrl, report.body ?? '', abs, agent);
+            report.verdicts.push({ url: abs, agent, allowed, line });
             if (!allowed && opts.expectAllowed)
-                report.findings.push(f('url-blocked', `${abs} is blocked for ${agent}${line > 0 ? ` by line ${line}` : ''}`, line > 0 ? line : undefined));
+                report.findings.push(f('url-blocked', `${abs} is blocked for ${agent}${line ? ` by line ${line}` : ''}`, line ?? undefined));
         }
     }
     if (opts.checkSitemaps) {

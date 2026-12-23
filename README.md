@@ -85,19 +85,19 @@ Put that in a deploy pipeline with `--expect-allowed` and it fails the deploy be
 | Finding | Severity | Why it matters | Fix |
 |---|---|---|---|
 | `fetch-error` | error | If robots.txt cannot be fetched (DNS, TLS, timeout), Google treats the site as "crawl nothing" until it can read it. | Make `/robots.txt` reachable. |
-| `server-error` | error | On a 5xx Google pauses crawling for up to 30 days, then assumes there is no robots.txt. | Return 200 with rules, or a 404. |
+| `server-error` | error | On a 5xx or 429 Google stops crawling for 12 hours, then uses its last good copy for up to 30 days. With no copy, it stays away. | Return 200 with rules, or a 404. |
 | `not-text` | error | An HTML/JSON body at `/robots.txt` (a 200 error page, a framework catch-all) is parsed as garbage, usually as "no rules". | Serve a plain-text file. |
 | `too-large` | error | Google reads only the first 500 KiB. Rules after that are ignored. | Trim it. |
-| `redirected-off-host` | warning | Rules on the redirect target govern that host, not this one. | Serve robots.txt on every host, or make sure the redirect is intended. |
+| `redirected-off-host` | warning | Google follows at least five redirects and applies the rules it finds to this host, so another host now decides what gets crawled here. | Serve robots.txt on every host, or make sure the redirect is intended. |
 | `blocks-everything` | error | `Disallow: /` under `*` or `Googlebot` removes the whole site from search. Fine on staging, catastrophic in production. | Delete it, or scope it to a specific path. |
 | `rule-without-agent` | error | Allow/Disallow before any `User-agent:` line applies to nobody. | Add the `User-agent:` line above it. |
 | `unknown-directive` | warning | Typos (`Dissallow`), stray text or non-standard fields are ignored silently. | Fix the spelling. |
 | `noindex-directive` | warning | Google stopped honouring `Noindex:` in robots.txt in 2019. | Use `<meta name="robots" content="noindex">` or `X-Robots-Tag` on the page. |
-| `crawl-delay` | warning | Google ignores it; Bing and Yandex honour it. Harmless, but it does not do what most people expect. | Set crawl rate in Search Console if Google is the concern. |
+| `crawl-delay` | warning | Google ignores it and sets its own crawl rate; Bing honours it. Harmless, but it does not do what most people expect. | Keep it for Bing. To slow Google in an emergency, return 503 or 429 for a day or two. |
 | `sitemap-relative` | error | `Sitemap:` must be an absolute URL. | `Sitemap: https://www.example.com/sitemap.xml` |
 | `sitemap-not-found` | error | The declared sitemap does not return 200. | Fix the URL or the sitemap. |
 | `no-sitemap` | warning | Without a `Sitemap:` line, crawlers you never submit to cannot find the sitemap. | Add one. |
-| `duplicate-agent-group` | warning | Google merges duplicate groups; most other crawlers read only the first. | Merge them by hand. |
+| `duplicate-agent-group` | warning | The standard says to merge duplicate groups; a crawler that does not may read only the first. | Merge them by hand. |
 | `blocks-assets` | warning | Blocking CSS/JS (`/wp-content/`, `/assets/`, `*.js`) stops Googlebot rendering pages, which hurts indexing. | Allow assets. |
 | `wp-admin-ajax` | warning | WordPress themes load content through `/wp-admin/admin-ajax.php`; blocking `/wp-admin/` without allowing it can hide content from Google. | Add `Allow: /wp-admin/admin-ajax.php`. |
 | `url-blocked` | error | Only with `--expect-allowed`: a URL you said must be crawlable is not. | Read the deciding line. |

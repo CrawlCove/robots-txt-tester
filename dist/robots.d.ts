@@ -44,6 +44,11 @@ export interface Options {
     fetch?: typeof fetch;
 }
 export declare const DEFAULT_OPTIONS: Options;
+/** Pure: may `agent` fetch `url`, and which line decides? Line numbers match the original file. */
+export declare function evaluate(robotsUrl: string, body: string, url: string, agent: string): {
+    allowed: boolean;
+    line: number | null;
+};
 /** Pure: lint the text of a robots.txt. */
 export declare function lint(body: string): {
     findings: Finding[];
