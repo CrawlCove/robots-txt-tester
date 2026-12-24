@@ -6,6 +6,7 @@
  * and the crawler agree.
  */
 import robotsParserModule from 'robots-parser'
+import { fetchFollowing } from './follow.js'
 
 interface RobotsTxtParser {
   isAllowed(url: string, ua?: string): boolean | undefined
@@ -250,11 +251,14 @@ export async function testRobots(input: string, opts: Options = DEFAULT_OPTIONS)
   const report: RobotsReport = { robotsUrl, status: null, fetchError: null, bytes: 0, body: null, groups: [], sitemaps: [], findings: [], verdicts: [] }
 
   let res: Response
+  let finalUrl: string
+  let raw: Buffer
   try {
     const controller = new AbortController()
     const timer = setTimeout(() => controller.abort(), opts.timeoutMs)
     try {
-      res = await doFetch(robotsUrl, { headers: { 'user-agent': opts.userAgent }, signal: controller.signal, redirect: 'follow' })
+      ;({ res, finalUrl } = await fetchFollowing(doFetch, robotsUrl, { headers: { 'user-agent': opts.userAgent }, signal: controller.signal }))
+      raw = Buffer.from(await res.arrayBuffer())
     } finally {
       clearTimeout(timer)
     }
@@ -265,9 +269,8 @@ export async function testRobots(input: string, opts: Options = DEFAULT_OPTIONS)
     return report
   }
   report.status = res.status
-  if (res.url && new URL(res.url).host !== site.host) report.findings.push(f('redirected-off-host', `robots.txt redirected to ${res.url}; Google follows at least five redirects, and the rules still apply to ${site.host}, not to the host that served them`))
+  if (new URL(finalUrl).host !== site.host) report.findings.push(f('redirected-off-host', `robots.txt redirected to ${finalUrl}; Google follows at least five redirects, and the rules still apply to ${site.host}, not to the host that served them`))
 
-  const raw = Buffer.from(await res.arrayBuffer())
   report.bytes = raw.length
 
   if (res.status === 404 || res.status === 410) {

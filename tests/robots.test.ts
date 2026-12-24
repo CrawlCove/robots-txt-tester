@@ -1,3 +1,4 @@
+import { closingHost, settle } from './closingHost.js'
 import { afterEach, describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { DEFAULT_OPTIONS, evaluate, lint, testRobots } from '../src/robots.js'
@@ -110,5 +111,20 @@ describe("Google's own test cases", () => {
     const body = '# note\nUser-agent: *\nDisalow: /private'
     expect(lint(body).findings[0]).toMatchObject({ code: 'unknown-directive', line: 3 })
     expect(evaluate('https://example.com/robots.txt', body, 'https://example.com/private/x', 'Googlebot')).toEqual({ allowed: false, line: 3 })
+  })
+})
+
+describe('a host that closes the connection after a large redirect', () => {
+  it('reads the robots.txt it redirects to', async () => {
+    const host = await closingHost()
+    try {
+      for (let i = 0; i < 3; i++) {
+        const report = await testRobots(host.base)
+        expect(report.body).toContain('Disallow: /x')
+      }
+      await settle()
+    } finally {
+      host.stop()
+    }
   })
 })
