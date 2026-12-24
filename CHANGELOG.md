@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.2 (2026-12-24)
+
+- No longer stops with `ERR_ASSERTION` when a host answers robots.txt with a
+  large redirect and then closes the connection.
+- `--timeout` covers the whole file, so a server that stalls half way can no
+  longer hang the test.
+
 ## 1.0.1 (2026-12-23)
 
 Checked against the test cases for Google's own robots.txt parser

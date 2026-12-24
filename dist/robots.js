@@ -6,6 +6,7 @@
  * and the crawler agree.
  */
 import robotsParserModule from 'robots-parser';
+import { fetchFollowing } from './follow.js';
 const robotsParser = robotsParserModule;
 export const SEVERITY = {
     'fetch-error': 'error',
@@ -184,11 +185,15 @@ export async function testRobots(input, opts = DEFAULT_OPTIONS) {
     const robotsUrl = `${site.origin}/robots.txt`;
     const report = { robotsUrl, status: null, fetchError: null, bytes: 0, body: null, groups: [], sitemaps: [], findings: [], verdicts: [] };
     let res;
+    let finalUrl;
+    let raw;
     try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
         try {
-            res = await doFetch(robotsUrl, { headers: { 'user-agent': opts.userAgent }, signal: controller.signal, redirect: 'follow' });
+            ;
+            ({ res, finalUrl } = await fetchFollowing(doFetch, robotsUrl, { headers: { 'user-agent': opts.userAgent }, signal: controller.signal }));
+            raw = Buffer.from(await res.arrayBuffer());
         }
         finally {
             clearTimeout(timer);
@@ -201,9 +206,8 @@ export async function testRobots(input, opts = DEFAULT_OPTIONS) {
         return report;
     }
     report.status = res.status;
-    if (res.url && new URL(res.url).host !== site.host)
-        report.findings.push(f('redirected-off-host', `robots.txt redirected to ${res.url}; Google follows at least five redirects, and the rules still apply to ${site.host}, not to the host that served them`));
-    const raw = Buffer.from(await res.arrayBuffer());
+    if (new URL(finalUrl).host !== site.host)
+        report.findings.push(f('redirected-off-host', `robots.txt redirected to ${finalUrl}; Google follows at least five redirects, and the rules still apply to ${site.host}, not to the host that served them`));
     report.bytes = raw.length;
     if (res.status === 404 || res.status === 410) {
         report.findings.push(f('no-sitemap', `no robots.txt (HTTP ${res.status}) — every crawler may fetch everything; add one if only to declare your Sitemap`));
