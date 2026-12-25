@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3 (2026-12-25)
+
+- `Content-Signal` and `Content-Usage` lines are no longer reported as unknown.
+  Cloudflare and Wix write `Content-Signal` for their customers, so
+  `--fail-on warning` failed on files nobody had edited: 148 of 1,681 real ones.
+
 ## 1.0.2 (2026-12-24)
 
 - No longer stops with `ERR_ASSERTION` when a host answers robots.txt with a
