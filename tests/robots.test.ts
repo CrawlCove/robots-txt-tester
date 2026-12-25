@@ -107,6 +107,11 @@ describe("Google's own test cases", () => {
     expect(may('User-agent: Googlebot\nDisallow: /\nUser-agent: Googlebot-Image\nAllow: /', 'Googlebot-Image', '/a.png')).toBe(true)
   })
 
+  it('accepts the usage preferences Cloudflare and Wix write', () => {
+    const body = 'User-agent: *\nContent-Signal: search=yes,ai-train=no\nContent-Usage: train-ai=n\nAllow: /\nContent-Signals: x'
+    expect(lint(body).findings.filter((x) => x.code === 'unknown-directive').map((x) => x.line)).toEqual([5])
+  })
+
   it('reports a line Google forgives, reads it, and keeps the line number', () => {
     const body = '# note\nUser-agent: *\nDisalow: /private'
     expect(lint(body).findings[0]).toMatchObject({ code: 'unknown-directive', line: 3 })

@@ -37,7 +37,7 @@ https://crawlcove.github.io/robots.txt
 npx github:CrawlCove/robots-txt-tester https://example.com -u /pricing
 
 # global command, from the release tarball:
-npm install -g https://github.com/CrawlCove/robots-txt-tester/archive/refs/tags/v1.0.2.tar.gz
+npm install -g https://github.com/CrawlCove/robots-txt-tester/archive/refs/tags/v1.0.3.tar.gz
 robots-txt-tester --version
 ```
 

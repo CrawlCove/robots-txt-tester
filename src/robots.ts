@@ -108,7 +108,7 @@ export const DEFAULT_OPTIONS: Options = {
 }
 
 const MAX_BYTES = 500 * 1024 // Google reads at most 500 KiB
-const KNOWN = new Set(['user-agent', 'allow', 'disallow', 'sitemap', 'crawl-delay', 'host', 'clean-param'])
+const KNOWN = new Set(['user-agent', 'allow', 'disallow', 'sitemap', 'crawl-delay', 'host', 'clean-param', 'content-signal', 'content-usage'])
 const ASSET_PATTERNS = [/^\/wp-content\/?$/i, /^\/wp-includes\/?$/i, /^\/assets\/?$/i, /^\/static\/?$/i, /^\/_next\/?$/i, /\.css\$?$/i, /\.js\$?$/i, /^\/\*\.css$/i, /^\/\*\.js$/i]
 
 function f(code: FindingCode, message: string, line?: number): Finding {

@@ -1,6 +1,6 @@
 {
   "name": "crawlcove-robots-txt-tester",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "robots.txt tester CLI: fetch a site's robots.txt, test which URLs each crawler may fetch, and flag the mistakes that block a whole site or leak nothing.",
   "type": "module",
   "bin": {
