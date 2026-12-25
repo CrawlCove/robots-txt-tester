@@ -6,6 +6,7 @@
  * and the crawler agree.
  */
 import robotsParserModule from 'robots-parser'
+import { startUrl } from './address.js'
 import { fetchFollowing } from './follow.js'
 
 interface RobotsTxtParser {
@@ -246,7 +247,7 @@ export function lint(body: string): { findings: Finding[]; groups: RobotsReport[
 /** Fetch + lint + evaluate. `input` may be a site URL or the robots.txt URL itself. */
 export async function testRobots(input: string, opts: Options = DEFAULT_OPTIONS): Promise<RobotsReport> {
   const doFetch = opts.fetch ?? fetch
-  const site = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`)
+  const site = new URL(startUrl(input))
   const robotsUrl = `${site.origin}/robots.txt`
   const report: RobotsReport = { robotsUrl, status: null, fetchError: null, bytes: 0, body: null, groups: [], sitemaps: [], findings: [], verdicts: [] }
 
