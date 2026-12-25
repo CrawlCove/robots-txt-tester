@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs'
 import { Command } from 'commander'
+import { NotAnAddressError } from './address.js'
 import { DEFAULT_OPTIONS, testRobots, type RobotsReport } from './robots.js'
 
 const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
@@ -57,4 +58,8 @@ export function render(r: RobotsReport): string {
   return lines.join('\n') + '\n'
 }
 
-program.parseAsync(process.argv)
+program.parseAsync(process.argv).catch((err: unknown) => {
+  if (!(err instanceof NotAnAddressError)) throw err
+  console.error(`robots-txt-tester: ${err.message}`)
+  process.exitCode = 2
+})

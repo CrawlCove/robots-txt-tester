@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.4 (2026-12-25)
+
+- An address in quotes or <angle brackets>, or with a slip in `https://`, is
+  read. It used to end in a Node stack trace.
+- `localhost:3000` and private addresses without a scheme are tried over http.
+- Something that is not an address says so in one line and exits with code 2.
+
 ## 1.0.3 (2026-12-25)
 
 - `Content-Signal` and `Content-Usage` lines are no longer reported as unknown.

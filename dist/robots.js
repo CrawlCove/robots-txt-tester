@@ -6,6 +6,7 @@
  * and the crawler agree.
  */
 import robotsParserModule from 'robots-parser';
+import { startUrl } from './address.js';
 import { fetchFollowing } from './follow.js';
 const robotsParser = robotsParserModule;
 export const SEVERITY = {
@@ -181,7 +182,7 @@ export function lint(body) {
 /** Fetch + lint + evaluate. `input` may be a site URL or the robots.txt URL itself. */
 export async function testRobots(input, opts = DEFAULT_OPTIONS) {
     const doFetch = opts.fetch ?? fetch;
-    const site = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+    const site = new URL(startUrl(input));
     const robotsUrl = `${site.origin}/robots.txt`;
     const report = { robotsUrl, status: null, fetchError: null, bytes: 0, body: null, groups: [], sitemaps: [], findings: [], verdicts: [] };
     let res;
