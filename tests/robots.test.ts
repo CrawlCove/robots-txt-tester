@@ -134,6 +134,11 @@ describe('a line between two user agents that is neither Allow nor Disallow', ()
     expect(codes.filter((c) => c === 'joined-groups')).toHaveLength(1)
     expect(lint(body).groups).toEqual([{ agents: [first, 'PetalBot'], rules: 1, line: 1 }])
   })
+  it('a last group with only a Crawl-delay is still a group of its own', () => {
+    const body = 'User-agent: *\nDisallow: /\n\nUser-agent: ClaudeBot\nCrawl-delay: 5\n\nSitemap: https://example.com/s.xml\n'
+    expect(ask(body, 'ClaudeBot')).toEqual({ allowed: true, line: null })
+    expect(ask(body, 'Googlebot')).toEqual({ allowed: false, line: 2 })
+  })
   it('an empty Disallow keeps them apart', () => {
     const body = 'User-agent: Googlebot\nCrawl-delay: 10\nDisallow:\n\nUser-agent: PetalBot\nDisallow: /\n'
     expect(ask(body).allowed).toBe(true)
