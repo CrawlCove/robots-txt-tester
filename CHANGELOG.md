@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-26)
+
+- A last group with only a `Crawl-delay` is a group of its own again. In 1.1.0 its crawler was
+  judged by the rules for `*`.
+
 ## 1.1.0 (2026-12-26)
 
 - `Crawl-delay`, `Sitemap` or any other line between two `User-agent` lines no longer ends a

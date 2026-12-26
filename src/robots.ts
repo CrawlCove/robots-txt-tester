@@ -144,7 +144,8 @@ function readAsGoogle(line: string): { field: string; value: string } | null {
 /** Pure: may `agent` fetch `url`, and which line decides? Line numbers match the original file. */
 export function evaluate(robotsUrl: string, body: string, url: string, agent: string): { allowed: boolean; line: number | null } {
   const agents = new Set<string>()
-  const text = body
+  let open = false
+  const lines = body
     .replace(/^\uFEFF/, '')
     .split(/\r\n|\r|\n/)
     .map((raw) => {
@@ -153,10 +154,13 @@ export function evaluate(robotsUrl: string, body: string, url: string, agent: st
       // Google and RFC 9309 skip every other line, so it does not end a list of user agents:
       // a Crawl-delay between two of them leaves both in one group.
       if (!read) return ''
-      if (read.field === 'User-agent') agents.add(read.value.toLowerCase())
+      open = read.field === 'User-agent'
+      if (open) agents.add(read.value.toLowerCase())
       return `${read.field}: ${read.value}`
     })
-    .join('\n')
+  // A last group without a rule may fetch everything; robots-parser forgets it and falls back to *.
+  if (open) lines.push('Disallow:')
+  const text = lines.join('\n')
   // Google's sub-crawlers obey their parent's group when the file has none for them.
   let as = agent.split('/')[0]
   const parent = /^(googlebot|googleother)-/i.exec(as)?.[1]
