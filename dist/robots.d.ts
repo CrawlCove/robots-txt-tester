@@ -1,5 +1,5 @@
 export type Severity = 'error' | 'warning';
-export type FindingCode = 'fetch-error' | 'server-error' | 'not-text' | 'too-large' | 'redirected-off-host' | 'blocks-everything' | 'rule-without-agent' | 'unknown-directive' | 'noindex-directive' | 'crawl-delay' | 'sitemap-relative' | 'sitemap-not-found' | 'no-sitemap' | 'duplicate-agent-group' | 'blocks-assets' | 'wp-admin-ajax' | 'url-blocked';
+export type FindingCode = 'fetch-error' | 'server-error' | 'not-text' | 'too-large' | 'redirected-off-host' | 'blocks-everything' | 'rule-without-agent' | 'unknown-directive' | 'noindex-directive' | 'crawl-delay' | 'sitemap-relative' | 'sitemap-not-found' | 'no-sitemap' | 'duplicate-agent-group' | 'joined-groups' | 'blocks-assets' | 'wp-admin-ajax' | 'url-blocked';
 export declare const SEVERITY: Record<FindingCode, Severity>;
 export interface Finding {
     code: FindingCode;

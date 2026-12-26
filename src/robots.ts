@@ -33,6 +33,7 @@ export type FindingCode =
   | 'sitemap-not-found'
   | 'no-sitemap'
   | 'duplicate-agent-group'
+  | 'joined-groups'
   | 'blocks-assets'
   | 'wp-admin-ajax'
   | 'url-blocked'
@@ -52,6 +53,7 @@ export const SEVERITY: Record<FindingCode, Severity> = {
   'sitemap-not-found': 'error',
   'no-sitemap': 'warning',
   'duplicate-agent-group': 'warning',
+  'joined-groups': 'warning',
   'blocks-assets': 'warning',
   'wp-admin-ajax': 'warning',
   'url-blocked': 'error'
@@ -148,7 +150,9 @@ export function evaluate(robotsUrl: string, body: string, url: string, agent: st
     .map((raw) => {
       const line = raw.replace(/#.*$/, '').trim()
       const read = readAsGoogle(line)
-      if (!read) return line
+      // Google and RFC 9309 skip every other line, so it does not end a list of user agents:
+      // a Crawl-delay between two of them leaves both in one group.
+      if (!read) return ''
       if (read.field === 'User-agent') agents.add(read.value.toLowerCase())
       return `${read.field}: ${read.value}`
     })
@@ -170,6 +174,9 @@ export function lint(body: string): { findings: Finding[]; groups: RobotsReport[
   const seenAgents = new Map<string, number>()
   let current: RobotsReport['groups'][number] | null = null
   let lastWasAgent = false
+  /** The line between two user agents that looks like the end of a group and is not. */
+  let between: string | null = null
+  let joined: { line: number; from: number; before: string[]; after: string; by: string } | null = null
   let disallowAllUnderStar = -1
   let hasNoindex = false
   let wpAdminBlockedAt = -1
@@ -198,14 +205,21 @@ export function lint(body: string): { findings: Finding[]; groups: RobotsReport[
       if (!lastWasAgent || current === null) {
         current = { agents: [], rules: 0, line: lineNo }
         groups.push(current)
+        joined = null
+      } else if (between !== null && joined === null) {
+        joined = { line: lineNo, from: current.line, before: [...current.agents], after: value, by: between }
       }
+      between = null
       current.agents.push(value)
       if (seenAgents.has(token)) findings.push(f('duplicate-agent-group', `User-agent "${value}" already has a group at line ${seenAgents.get(token)}; the standard (RFC 9309) says to merge them, but a crawler that does not may read only the first`, lineNo))
       else seenAgents.set(token, lineNo)
       lastWasAgent = true
       return
     }
-    lastWasAgent = false
+    if (field === 'allow' || field === 'disallow') {
+      lastWasAgent = false
+      between = null
+    } else if (lastWasAgent) between ??= m[1]
 
     if (field === 'sitemap') {
       sitemaps.push({ url: value, line: lineNo })
@@ -218,6 +232,11 @@ export function lint(body: string): { findings: Finding[]; groups: RobotsReport[
         return
       }
       current.rules += 1
+      if (joined !== null && field === 'disallow' && value !== '') {
+        const names = joined.before.length > 3 ? `${joined.before.slice(0, 3).join(', ')} and ${joined.before.length - 3} more` : joined.before.join(', ')
+        findings.push(f('joined-groups', `User-agent "${joined.after}" is in one group with ${names} (line ${joined.from}): only Allow and Disallow end a list of user agents, and ${joined.by} does not. "Disallow: ${value}" on line ${lineNo} applies to all of them. Put an empty "Disallow:" under the first to keep them apart`, joined.line))
+        joined = null
+      }
       const forStar = current.agents.some((a) => a === '*' || a.toLowerCase() === 'googlebot')
       if (field === 'disallow' && value === '/' && forStar && disallowAllUnderStar < 0) disallowAllUnderStar = lineNo
       if (field === 'disallow' && forStar && ASSET_PATTERNS.some((p) => p.test(value))) findings.push(f('blocks-assets', `Disallow: ${value} keeps Googlebot from CSS/JS it needs to render pages; Google recommends allowing assets`, lineNo))
