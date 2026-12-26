@@ -37,7 +37,7 @@ https://crawlcove.github.io/robots.txt
 npx github:CrawlCove/robots-txt-tester https://example.com -u /pricing
 
 # global command, from the release tarball:
-npm install -g https://github.com/CrawlCove/robots-txt-tester/archive/refs/tags/v1.0.4.tar.gz
+npm install -g https://github.com/CrawlCove/robots-txt-tester/archive/refs/tags/v1.1.0.tar.gz
 robots-txt-tester --version
 ```
 
@@ -98,6 +98,7 @@ Put that in a deploy pipeline with `--expect-allowed` and it fails the deploy be
 | `sitemap-not-found` | error | The declared sitemap does not return 200. | Fix the URL or the sitemap. |
 | `no-sitemap` | warning | Without a `Sitemap:` line, crawlers you never submit to cannot find the sitemap. | Add one. |
 | `duplicate-agent-group` | warning | The standard says to merge duplicate groups; a crawler that does not may read only the first. | Merge them by hand. |
+| `joined-groups` | warning | A `Crawl-delay`, `Sitemap` or other line between two `User-agent` lines does not end the group, so a `Disallow` meant for the second reaches the first. | Put an empty `Disallow:` under the first. |
 | `blocks-assets` | warning | Blocking CSS/JS (`/wp-content/`, `/assets/`, `*.js`) stops Googlebot rendering pages, which hurts indexing. | Allow assets. |
 | `wp-admin-ajax` | warning | WordPress themes load content through `/wp-admin/admin-ajax.php`; blocking `/wp-admin/` without allowing it can hide content from Google. | Add `Allow: /wp-admin/admin-ajax.php`. |
 | `url-blocked` | error | Only with `--expect-allowed`: a URL you said must be crawlable is not. | Read the deciding line. |

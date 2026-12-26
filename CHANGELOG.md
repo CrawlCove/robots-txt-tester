@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 (2026-12-26)
+
+- `Crawl-delay`, `Sitemap` or any other line between two `User-agent` lines no longer ends a
+  group. Google and RFC 9309 skip such a line, so both agents are in one group and obey its
+  rules. The tester said a site was open to Googlebot when it was blocked.
+- New warning, `joined-groups`, when a `Disallow` reaches an agent that way.
+
 ## 1.0.4 (2026-12-25)
 
 - An address in quotes or <angle brackets>, or with a slip in `https://`, is

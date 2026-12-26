@@ -119,6 +119,33 @@ describe("Google's own test cases", () => {
   })
 })
 
+describe('a line between two user agents that is neither Allow nor Disallow', () => {
+  const url = 'https://example.com/'
+  const ask = (body: string, agent = 'Googlebot') => evaluate('https://example.com/robots.txt', body, url, agent)
+  it.each([
+    ['Crawl-delay: 10', 'Googlebot'],
+    ['Sitemap: https://example.com/sitemap.xml', 'Googlebot'],
+    ['Host: example.com', '*']
+  ])('%s leaves both in one group', (between, first) => {
+    const body = `User-agent: ${first}\n${between}\n\nUser-agent: PetalBot\nDisallow: /\n`
+    expect(ask(body)).toEqual({ allowed: false, line: 5 })
+    const codes = lint(body).findings.map((x) => x.code)
+    expect(codes).toContain('blocks-everything')
+    expect(codes.filter((c) => c === 'joined-groups')).toHaveLength(1)
+    expect(lint(body).groups).toEqual([{ agents: [first, 'PetalBot'], rules: 1, line: 1 }])
+  })
+  it('an empty Disallow keeps them apart', () => {
+    const body = 'User-agent: Googlebot\nCrawl-delay: 10\nDisallow:\n\nUser-agent: PetalBot\nDisallow: /\n'
+    expect(ask(body).allowed).toBe(true)
+    expect(ask(body, 'PetalBot').allowed).toBe(false)
+    expect(lint(body).findings.map((x) => x.code)).not.toContain('joined-groups')
+  })
+  it('says nothing where no rule reaches the first one by surprise', () => {
+    const body = 'User-agent: dotbot\nCrawl-delay: 10\nUser-agent: AhrefsBot\nCrawl-delay: 10\n'
+    expect(lint(body).findings.map((x) => x.code)).not.toContain('joined-groups')
+  })
+})
+
 describe('a host that closes the connection after a large redirect', () => {
   it('reads the robots.txt it redirects to', async () => {
     const host = await closingHost()
