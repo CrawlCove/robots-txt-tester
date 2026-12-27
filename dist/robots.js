@@ -244,6 +244,10 @@ export async function testRobots(input, opts = DEFAULT_OPTIONS) {
         report.findings.push(f('server-error', `robots.txt returned HTTP ${res.status}; Google stops crawling the site for 12 hours, then uses its last good copy for up to 30 days`));
         return report;
     }
+    else if (res.status === 401 || res.status === 403) {
+        report.findings.push(f('fetch-error', `robots.txt returned HTTP ${res.status}. A firewall may have turned this tool away while Google gets the file: open the address in your browser to see. If Google gets ${res.status} too, it treats the site as having no robots.txt, so nothing is blocked`));
+        return report;
+    }
     else if (res.status >= 400) {
         report.findings.push(f('fetch-error', `robots.txt returned HTTP ${res.status}; Google treats it as no robots.txt at all, so nothing is blocked, but some crawlers stop`));
         return report;
