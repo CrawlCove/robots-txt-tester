@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- A robots.txt that answers 401 or 403 may be a firewall refusing this tool, not what Google gets.
+  The message says so and how to tell. It used to state only what Google does with a 403.
+
 ## 1.1.1 (2026-12-26)
 
 - A last group with only a `Crawl-delay` is a group of its own again. In 1.1.0 its crawler was
