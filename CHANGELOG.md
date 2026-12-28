@@ -1,7 +1,9 @@
 # Changelog
 
-## Unreleased
+## 1.1.2 (2026-12-28)
 
+- No language is asked for. Node adds `accept-language: *` to every request, and some sites cannot read it:
+  rhs.org.uk answers that with 404 on every page.
 - A robots.txt that answers 401 or 403 may be a firewall refusing this tool, not what Google gets.
   The message says so and how to tell. It used to state only what Google does with a 403.
 

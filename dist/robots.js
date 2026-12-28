@@ -8,6 +8,12 @@
 import robotsParserModule from 'robots-parser';
 import { startUrl } from './address.js';
 import { fetchFollowing } from './follow.js';
+/**
+ * Node's fetch sends `accept-language: *` when nothing is set, and some sites
+ * cannot read it: rhs.org.uk answered 404 on every page, mozilla.org a redirect.
+ * Search engines send no such header. fetch cannot leave it out, but it can be empty.
+ */
+const NO_LANGUAGE = '';
 const robotsParser = robotsParserModule;
 export const SEVERITY = {
     'fetch-error': 'error',
@@ -219,7 +225,7 @@ export async function testRobots(input, opts = DEFAULT_OPTIONS) {
         const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
         try {
             ;
-            ({ res, finalUrl } = await fetchFollowing(doFetch, robotsUrl, { headers: { 'user-agent': opts.userAgent }, signal: controller.signal }));
+            ({ res, finalUrl } = await fetchFollowing(doFetch, robotsUrl, { headers: { 'user-agent': opts.userAgent, 'accept-language': NO_LANGUAGE }, signal: controller.signal }));
             raw = Buffer.from(await res.arrayBuffer());
         }
         finally {
@@ -284,7 +290,7 @@ export async function testRobots(input, opts = DEFAULT_OPTIONS) {
                 const timer = setTimeout(() => controller.abort(), opts.timeoutMs);
                 let r;
                 try {
-                    r = await doFetch(sm, { method: 'HEAD', headers: { 'user-agent': opts.userAgent }, signal: controller.signal, redirect: 'follow' });
+                    r = await doFetch(sm, { method: 'HEAD', headers: { 'user-agent': opts.userAgent, 'accept-language': NO_LANGUAGE }, signal: controller.signal, redirect: 'follow' });
                 }
                 finally {
                     clearTimeout(timer);
